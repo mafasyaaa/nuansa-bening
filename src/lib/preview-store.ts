@@ -19,10 +19,12 @@ export interface PreviewDb {
   auditLogs: AuditLog[];
 }
 
-const PREVIEW_FILE = path.join(process.cwd(), ".preview-db.json");
+const PREVIEW_FILE =
+  process.env.VERCEL === "1"
+    ? path.join("/tmp", "nuansa-bening-preview.json")
+    : path.join(process.cwd(), ".preview-db.json");
 
 export function isLocalPreviewEnabled(): boolean {
-  if (process.env.VERCEL === "1") return false;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const supabaseReady = Boolean(

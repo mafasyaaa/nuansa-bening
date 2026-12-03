@@ -217,10 +217,11 @@ export function AppShell({
           <div className="border-b border-amber-200 bg-amber-50">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-amber-900 sm:px-6">
               <span>
-                <strong>Mode Preview Lokal</strong> — Data contoh dari Excel.
+                <strong>Mode Testing Preprod</strong> — Data contoh sementara
+                (belum terhubung ke database Supabase).
               </span>
               <Link href="/setup" className="font-semibold underline">
-                Panduan Online Supabase &amp; Vercel →
+                Panduan Hubungkan Supabase →
               </Link>
             </div>
           </div>
