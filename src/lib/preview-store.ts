@@ -1,6 +1,6 @@
-import fs from "fs";
-import path from "path";
 import crypto from "crypto";
+import zlib from "zlib";
+import { cookies } from "next/headers";
 import type {
   AppSettings,
   AuditLog,
@@ -19,10 +19,9 @@ export interface PreviewDb {
   auditLogs: AuditLog[];
 }
 
-const PREVIEW_FILE =
-  process.env.VERCEL === "1"
-    ? path.join("/tmp", "nuansa-bening-preview.json")
-    : path.join(process.cwd(), ".preview-db.json");
+const COOKIE_PREFIX = "nb_pv_";
+const CHUNK_SIZE = 3400;
+const MAX_CHUNKS = 8;
 
 export function isLocalPreviewEnabled(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,7 +35,7 @@ export function isLocalPreviewEnabled(): boolean {
   return !supabaseReady && process.env.ENABLE_LOCAL_PREVIEW === "true";
 }
 
-function getInitialPreviewDb(): PreviewDb {
+export function getInitialPreviewDb(): PreviewDb {
   const c1 = "11111111-1111-4111-8111-111111111101";
   const c2 = "11111111-1111-4111-8111-111111111102";
   const c3 = "11111111-1111-4111-8111-111111111103";
@@ -157,7 +156,7 @@ function getInitialPreviewDb(): PreviewDb {
     ],
     cashIn: [
       {
-        id: crypto.randomUUID(),
+        id: "33333333-3333-4333-8333-333333333301",
         transaction_date: "2026-12-01",
         source_type: "Pembayaran Tagihan",
         order_id: o1,
@@ -166,7 +165,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Pelunasan INV-001 (Jon)",
       },
       {
-        id: crypto.randomUUID(),
+        id: "33333333-3333-4333-8333-333333333302",
         transaction_date: "2026-12-01",
         source_type: "Pembayaran Tagihan",
         order_id: o2,
@@ -175,7 +174,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Pelunasan INV-002 (Bu Tia)",
       },
       {
-        id: crypto.randomUUID(),
+        id: "33333333-3333-4333-8333-333333333303",
         transaction_date: "2026-12-01",
         source_type: "Pembayaran Tagihan",
         order_id: o3,
@@ -186,7 +185,7 @@ function getInitialPreviewDb(): PreviewDb {
     ],
     cashOut: [
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444401",
         transaction_date: "2026-12-01",
         category: "Biaya Lapangan / BBM",
         order_id: o1,
@@ -199,7 +198,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Biaya lapangan INV-001",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444402",
         transaction_date: "2026-12-01",
         category: "Fee / Komisi Teknisi",
         order_id: o2,
@@ -212,7 +211,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Fee pekerjaan INV-002",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444403",
         transaction_date: "2026-12-01",
         category: "Biaya Lapangan / BBM",
         order_id: o3,
@@ -225,7 +224,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Keperluan lapangan INV-003",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444404",
         transaction_date: "2026-12-01",
         category: "Operasional / Lainnya",
         order_id: null,
@@ -238,7 +237,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Migrasi Excel (diberi tgl 1 Des agar sinkron)",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444405",
         transaction_date: "2026-12-01",
         category: "Operasional / Lainnya",
         order_id: null,
@@ -251,7 +250,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Migrasi Excel",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444406",
         transaction_date: "2026-12-01",
         category: "Gaji Karyawan",
         order_id: null,
@@ -264,7 +263,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Migrasi Excel",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444407",
         transaction_date: "2026-12-01",
         category: "Pembelian Bahan / Obat",
         order_id: null,
@@ -277,7 +276,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Migrasi Excel",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444408",
         transaction_date: "2026-12-01",
         category: "Pembelian Bahan / Obat",
         order_id: null,
@@ -290,7 +289,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Migrasi Excel",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444409",
         transaction_date: "2026-12-01",
         category: "Pembelian Bahan / Obat",
         order_id: null,
@@ -303,7 +302,7 @@ function getInitialPreviewDb(): PreviewDb {
         notes: "Migrasi Excel",
       },
       {
-        id: crypto.randomUUID(),
+        id: "44444444-4444-4444-8444-444444444410",
         transaction_date: "2026-12-01",
         category: "Kasbon Karyawan",
         order_id: null,
@@ -325,22 +324,65 @@ function getInitialPreviewDb(): PreviewDb {
         entity_id: "excel",
         summary:
           "Data awal dimuat dari Rekap Nuansa Bening Desember Final.xlsx",
-        created_at: new Date().toISOString(),
+        created_at: "2026-12-01T08:00:00.000Z",
       },
     ],
   };
 }
 
-export function readPreviewDb(): PreviewDb {
-  if (!fs.existsSync(PREVIEW_FILE)) {
-    const initial = getInitialPreviewDb();
-    fs.writeFileSync(PREVIEW_FILE, JSON.stringify(initial, null, 2), "utf8");
-    return initial;
+export function encodePreviewDb(db: PreviewDb): string[] {
+  const compressed = zlib.gzipSync(JSON.stringify(db)).toString("base64url");
+  const chunks: string[] = [];
+  for (let i = 0; i < compressed.length; i += CHUNK_SIZE) {
+    chunks.push(compressed.slice(i, i + CHUNK_SIZE));
   }
-  const raw = fs.readFileSync(PREVIEW_FILE, "utf8");
-  return JSON.parse(raw) as PreviewDb;
+  return chunks;
 }
 
-export function writePreviewDb(db: PreviewDb) {
-  fs.writeFileSync(PREVIEW_FILE, JSON.stringify(db, null, 2), "utf8");
+export function decodePreviewDb(chunks: string[]): PreviewDb | null {
+  try {
+    if (chunks.length === 0) return null;
+    const joined = chunks.join("");
+    const json = zlib
+      .gunzipSync(Buffer.from(joined, "base64url"))
+      .toString("utf8");
+    return JSON.parse(json) as PreviewDb;
+  } catch {
+    return null;
+  }
+}
+
+export async function readPreviewDb(): Promise<PreviewDb> {
+  const cookieStore = await cookies();
+  const chunks: string[] = [];
+  for (let i = 0; i < MAX_CHUNKS; i++) {
+    const val = cookieStore.get(`${COOKIE_PREFIX}${i}`)?.value;
+    if (!val) break;
+    chunks.push(val);
+  }
+  const decoded = decodePreviewDb(chunks);
+  return decoded ?? getInitialPreviewDb();
+}
+
+export async function writePreviewDb(db: PreviewDb): Promise<void> {
+  const cookieStore = await cookies();
+  // Trim audit logs in cookie preview mode to keep payload compact
+  const compactDb: PreviewDb = {
+    ...db,
+    auditLogs: db.auditLogs.slice(0, 25),
+  };
+  const chunks = encodePreviewDb(compactDb);
+  for (let i = 0; i < chunks.length && i < MAX_CHUNKS; i++) {
+    cookieStore.set(`${COOKIE_PREFIX}${i}`, chunks[i], {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  }
+  for (let i = chunks.length; i < MAX_CHUNKS; i++) {
+    if (cookieStore.get(`${COOKIE_PREFIX}${i}`)) {
+      cookieStore.delete(`${COOKIE_PREFIX}${i}`);
+    }
+  }
 }

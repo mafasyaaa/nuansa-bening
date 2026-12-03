@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { ArrowDownCircle, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { createCashInAction, deleteCashInAction } from "@/app/actions";
+import { RupiahInput } from "@/components/RupiahInput";
 import { SwipeTableWrapper } from "@/components/SwipeTableWrapper";
 import { formatDateID, formatRupiah } from "@/lib/finance";
 import {
@@ -37,6 +39,7 @@ export function CashInClient({
     [unpaidOrders, initialOrderId]
   );
 
+  const router = useRouter();
   const [showForm, setShowForm] = useState<boolean>(Boolean(prefilledOrder));
   const [sourceType, setSourceType] =
     useState<CashInSource>("Pembayaran Tagihan");
@@ -97,6 +100,7 @@ export function CashInClient({
         setSelectedOrderId("");
         setAmount("");
         setShowForm(false);
+        router.refresh();
       }
     });
   }
@@ -107,6 +111,7 @@ export function CashInClient({
       const res = await deleteCashInAction(id);
       setFeedback(res);
       setConfirmDeleteId(null);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -242,16 +247,14 @@ export function CashInClient({
               <label className="block text-xs font-semibold text-slate-600">
                 Nominal Diterima (Rp) *
               </label>
-              <input
+              <RupiahInput
                 name="amount"
-                type="number"
-                min={1}
-                step={1000}
-                required
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="Contoh: 100000"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-emerald-600 focus:outline-none sm:text-sm"
+                onValueChange={(_, raw) => setAmount(raw)}
+                min={1}
+                required
+                accent="emerald"
+                placeholder="Contoh: 100.000"
               />
             </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { ChevronUp, Plus, Trash2 } from "lucide-react";
 import {
@@ -8,6 +9,7 @@ import {
   deleteOrderAction,
   updateOrderStatusAction,
 } from "@/app/actions";
+import { RupiahInput } from "@/components/RupiahInput";
 import { SwipeTableWrapper } from "@/components/SwipeTableWrapper";
 import {
   formatDateID,
@@ -41,6 +43,7 @@ export function OrdersClient({
   settings: AppSettings;
   todayISO: string;
 }) {
+  const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [serviceType, setServiceType] =
     useState<ServiceType>("Perawatan Berkala");
@@ -89,7 +92,11 @@ export function OrdersClient({
     startTransition(async () => {
       const res = await createOrderAction(formData);
       setFeedback(res);
-      if (res.ok) setShowForm(false);
+      if (res.ok) {
+        setStatusFilter("Semua");
+        setShowForm(false);
+        router.refresh();
+      }
     });
   }
 
@@ -98,6 +105,7 @@ export function OrdersClient({
     startTransition(async () => {
       const res = await updateOrderStatusAction(orderId, newStatus);
       setFeedback(res);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -107,6 +115,7 @@ export function OrdersClient({
       const res = await deleteOrderAction(orderId);
       setFeedback(res);
       setConfirmDeleteId(null);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -248,15 +257,14 @@ export function OrdersClient({
               <label className="block text-xs font-semibold text-slate-600">
                 Nilai Tagihan (Rp) *
               </label>
-              <input
+              <RupiahInput
                 name="bill_amount"
-                type="number"
-                min={0}
-                step={1000}
-                required
                 value={billAmount}
-                onChange={(e) => setBillAmount(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-teal-600 focus:outline-none sm:text-sm"
+                onValueChange={(num) => setBillAmount(num)}
+                min={0}
+                required
+                accent="teal"
+                placeholder="Contoh: 100.000"
               />
             </div>
 

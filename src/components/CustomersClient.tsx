@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
   ChevronUp,
@@ -38,6 +39,7 @@ export function CustomersClient({
   customers: CustomerScheduleSummary[];
   todayISO: string;
 }) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("Semua");
   const [showForm, setShowForm] = useState(false);
@@ -84,6 +86,7 @@ export function CustomersClient({
       if (res.ok) {
         setEditing(null);
         setShowForm(false);
+        router.refresh();
       }
     });
   }
@@ -94,6 +97,7 @@ export function CustomersClient({
       const res = await deleteCustomerAction(id);
       setFeedback(res);
       setConfirmDeleteId(null);
+      if (res.ok) router.refresh();
     });
   }
 

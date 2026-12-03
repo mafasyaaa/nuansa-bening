@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { ArrowUpCircle, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { createCashOutAction, deleteCashOutAction } from "@/app/actions";
+import { RupiahInput } from "@/components/RupiahInput";
 import { SwipeTableWrapper } from "@/components/SwipeTableWrapper";
 import { formatDateID, formatRupiah } from "@/lib/finance";
 import {
@@ -24,7 +26,9 @@ export function CashOutClient({
   todayISO: string;
   initialOrderId?: string;
 }) {
+  const router = useRouter();
   const [showForm, setShowForm] = useState<boolean>(Boolean(initialOrderId));
+  const [amount, setAmount] = useState<string>("");
   const [category, setCategory] = useState<CashOutCategory>(
     initialOrderId ? "Biaya Lapangan / BBM" : "Pembelian Bahan / Obat"
   );
@@ -83,7 +87,9 @@ export function CashOutClient({
       setFeedback(res);
       if (res.ok) {
         setSelectedOrderId("");
+        setAmount("");
         setShowForm(false);
+        router.refresh();
       }
     });
   }
@@ -94,6 +100,7 @@ export function CashOutClient({
       const res = await deleteCashOutAction(id);
       setFeedback(res);
       setConfirmDeleteId(null);
+      if (res.ok) router.refresh();
     });
   }
 
@@ -233,14 +240,14 @@ export function CashOutClient({
               <label className="block text-xs font-semibold text-slate-600">
                 Nominal Keluar (Rp) *
               </label>
-              <input
+              <RupiahInput
                 name="amount"
-                type="number"
+                value={amount}
+                onValueChange={(_, raw) => setAmount(raw)}
                 min={1}
-                step={500}
                 required
-                placeholder="Contoh: 45000"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-rose-600 focus:outline-none sm:text-sm"
+                accent="rose"
+                placeholder="Contoh: 45.000"
               />
             </div>
 
@@ -272,8 +279,8 @@ export function CashOutClient({
                 <input
                   name="qty"
                   type="number"
-                  step="0.1"
-                  min="0.1"
+                  step="any"
+                  min="0.01"
                   placeholder="2"
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-rose-600 focus:outline-none sm:text-sm"
                 />

@@ -8,6 +8,7 @@ import {
   isLocalPreviewEnabled,
   readPreviewDb,
   writePreviewDb,
+  type PreviewDb,
 } from "@/lib/preview-store";
 import {
   createClient,
@@ -94,14 +95,14 @@ async function recordAudit(
   });
 }
 
-function appendPreviewAudit(
+function pushPreviewAudit(
+  db: PreviewDb,
   actorEmail: string,
   action: "CREATE" | "UPDATE" | "DELETE" | "SETTINGS",
   entity: string,
   entityId: string,
   summary: string
 ) {
-  const db = readPreviewDb();
   db.auditLogs.unshift({
     id: crypto.randomUUID(),
     actor_email: actorEmail,
@@ -111,7 +112,6 @@ function appendPreviewAudit(
     summary,
     created_at: new Date().toISOString(),
   });
-  writePreviewDb(db);
 }
 
 function revalidateAll() {
@@ -193,7 +193,7 @@ export async function createCustomerAction(
   const codeUpper = parsed.data.customer_code.toUpperCase();
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     if (db.customers.some((c) => c.customer_code.toUpperCase() === codeUpper)) {
       return { ok: false, message: `ID Pelanggan ${codeUpper} sudah digunakan.` };
     }
@@ -204,14 +204,15 @@ export async function createCustomerAction(
       customer_code: codeUpper,
       is_archived: false,
     });
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "CREATE",
       "customers",
       id,
       `Tambah pelanggan ${codeUpper} (${parsed.data.name})`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return {
       ok: true,
@@ -277,7 +278,7 @@ export async function updateCustomerAction(
   const codeUpper = parsed.data.customer_code.toUpperCase();
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const idx = db.customers.findIndex((c) => c.id === id);
     if (idx === -1) return { ok: false, message: "Pelanggan tidak ditemukan." };
     db.customers[idx] = {
@@ -285,14 +286,15 @@ export async function updateCustomerAction(
       ...parsed.data,
       customer_code: codeUpper,
     };
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "UPDATE",
       "customers",
       id,
       `Update pelanggan ${codeUpper} (${parsed.data.name})`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Data pelanggan berhasil diperbarui." };
   }
@@ -327,7 +329,7 @@ export async function deleteCustomerAction(id: string): Promise<ActionResult> {
   if (!ctx.ok) return ctx;
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     if (db.orders.some((o) => o.customer_id === id)) {
       return {
         ok: false,
@@ -336,14 +338,15 @@ export async function deleteCustomerAction(id: string): Promise<ActionResult> {
       };
     }
     db.customers = db.customers.filter((c) => c.id !== id);
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "DELETE",
       "customers",
       id,
       `Hapus pelanggan ID ${id}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Pelanggan berhasil dihapus." };
   }
@@ -405,7 +408,7 @@ export async function createOrderAction(
   const invUpper = parsed.data.invoice_no.toUpperCase();
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     if (db.orders.some((o) => o.invoice_no.toUpperCase() === invUpper)) {
       return { ok: false, message: `Nomor tagihan ${invUpper} sudah ada.` };
     }
@@ -421,14 +424,15 @@ export async function createOrderAction(
       invoice_no: invUpper,
       next_service_date: nextDate,
     });
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "CREATE",
       "service_orders",
       id,
       `Buat order ${invUpper} (${parsed.data.service_type} - ${formatRupiah(parsed.data.bill_amount)})`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: `Order ${invUpper} berhasil dibuat.` };
   }
@@ -487,7 +491,7 @@ export async function updateOrderStatusAction(
   if (!ctx.ok) return ctx;
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const order = db.orders.find((o) => o.id === orderId);
     if (!order) return { ok: false, message: "Order tidak ditemukan." };
     order.work_status = workStatus;
@@ -496,14 +500,15 @@ export async function updateOrderStatusAction(
       workStatus,
       db.settings.maintenance_interval_months
     );
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "UPDATE",
       "service_orders",
       orderId,
       `Ubah status ${order.invoice_no} menjadi ${workStatus}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return {
       ok: true,
@@ -564,7 +569,7 @@ export async function deleteOrderAction(orderId: string): Promise<ActionResult> 
   if (!ctx.ok) return ctx;
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const hasLink =
       db.cashIn.some((x) => x.order_id === orderId) ||
       db.cashOut.some((x) => x.order_id === orderId);
@@ -576,14 +581,15 @@ export async function deleteOrderAction(orderId: string): Promise<ActionResult> 
       };
     }
     db.orders = db.orders.filter((o) => o.id !== orderId);
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "DELETE",
       "service_orders",
       orderId,
       `Hapus order ID ${orderId}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Order berhasil dihapus." };
   }
@@ -658,7 +664,7 @@ export async function createCashInAction(
       : null;
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     if (orderId) {
       const order = db.orders.find((o) => o.id === orderId);
       if (!order) return { ok: false, message: "Tagihan tidak ditemukan." };
@@ -683,14 +689,15 @@ export async function createCashInAction(
       payment_method: parsed.data.payment_method,
       notes: parsed.data.notes,
     });
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "CREATE",
       "cash_in_transactions",
       id,
       `Kas Masuk ${formatRupiah(parsed.data.amount)} (${parsed.data.source_type}) tgl ${parsed.data.transaction_date}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Kas masuk berhasil dicatat." };
   }
@@ -762,17 +769,18 @@ export async function deleteCashInAction(id: string): Promise<ActionResult> {
   if (!ctx.ok) return ctx;
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const existing = db.cashIn.find((x) => x.id === id);
     db.cashIn = db.cashIn.filter((x) => x.id !== id);
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "DELETE",
       "cash_in_transactions",
       id,
       `Hapus Kas Masuk ${existing ? formatRupiah(existing.amount) : id}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Transaksi kas masuk berhasil dihapus." };
   }
@@ -833,7 +841,7 @@ export async function createCashOutAction(
   }
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const id = crypto.randomUUID();
     db.cashOut.push({
       id,
@@ -848,14 +856,15 @@ export async function createCashOutAction(
       payment_method: parsed.data.payment_method,
       notes: parsed.data.notes,
     });
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "CREATE",
       "cash_out_transactions",
       id,
       `Kas Keluar ${formatRupiah(parsed.data.amount)} - ${parsed.data.item_name} (${parsed.data.category})`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Kas keluar berhasil dicatat." };
   }
@@ -900,17 +909,18 @@ export async function deleteCashOutAction(id: string): Promise<ActionResult> {
   if (!ctx.ok) return ctx;
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const existing = db.cashOut.find((x) => x.id === id);
     db.cashOut = db.cashOut.filter((x) => x.id !== id);
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "DELETE",
       "cash_out_transactions",
       id,
       `Hapus Kas Keluar ${existing ? `${existing.item_name} (${formatRupiah(existing.amount)})` : id}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Transaksi kas keluar berhasil dihapus." };
   }
@@ -966,16 +976,17 @@ export async function updateSettingsAction(
   }
 
   if (ctx.mode === "preview") {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     db.settings = { id: 1, ...parsed.data };
-    writePreviewDb(db);
-    appendPreviewAudit(
+    pushPreviewAudit(
+      db,
       ctx.userEmail,
       "SETTINGS",
       "app_settings",
       "1",
       `Update pengaturan: Saldo Awal ${formatRupiah(parsed.data.opening_balance)}`
     );
+    await writePreviewDb(db);
     revalidateAll();
     return { ok: true, message: "Pengaturan berhasil disimpan." };
   }

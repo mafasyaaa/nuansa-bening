@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Save, Shield } from "lucide-react";
 import { updateSettingsAction } from "@/app/actions";
@@ -13,6 +14,7 @@ export function SettingsClient({
   settings: AppSettings;
   auditLogs: AuditLog[];
 }) {
+  const router = useRouter();
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     message: string;
@@ -24,6 +26,7 @@ export function SettingsClient({
     startTransition(async () => {
       const res = await updateSettingsAction(formData);
       setFeedback(res);
+      if (res.ok) router.refresh();
     });
   }
 

@@ -51,7 +51,7 @@ export async function getWorkspaceData() {
   const todayISO = getTodayJakartaISO();
 
   if (isLocalPreviewEnabled()) {
-    const db = readPreviewDb();
+    const db = await readPreviewDb();
     const activeCustomers = db.customers.filter((c) => !c.is_archived);
     const sortedOrders = [...db.orders].sort((a, b) =>
       b.service_date.localeCompare(a.service_date) ||

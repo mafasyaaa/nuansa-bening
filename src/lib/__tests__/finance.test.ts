@@ -12,6 +12,11 @@ import {
   generateNextCode,
 } from "../finance";
 import { cashInSchema, cashOutSchema, customerSchema } from "../validation";
+import {
+  decodePreviewDb,
+  encodePreviewDb,
+  getInitialPreviewDb,
+} from "../preview-store";
 import type {
   CashInTransaction,
   CashOutTransaction,
@@ -360,5 +365,28 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         registered_date: "2026-12-03",
       }).success
     ).toBe(true);
+  });
+
+  it("round-trips preview database through compressed cookie chunks cleanly", () => {
+    const db = getInitialPreviewDb();
+    db.orders.push({
+      id: "22222222-2222-4222-8222-222222222299",
+      invoice_no: "INV-004",
+      customer_id: db.customers[0].id,
+      service_date: "2026-12-04",
+      service_type: "Pembersihan Awal",
+      bill_amount: 500000,
+      work_status: "Terjadwal",
+      next_service_date: null,
+      notes: "Order baru test",
+    });
+
+    const chunks = encodePreviewDb(db);
+    expect(chunks.length).toBeGreaterThan(0);
+    expect(chunks.length).toBeLessThanOrEqual(2);
+
+    const decoded = decodePreviewDb(chunks);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.orders.some((o) => o.invoice_no === "INV-004")).toBe(true);
   });
 });
