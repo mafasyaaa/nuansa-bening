@@ -4,12 +4,8 @@ import { getWorkspaceData } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
-export default async function CashOutPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ order?: string }>;
-}) {
-  const [data, params] = await Promise.all([getWorkspaceData(), searchParams]);
+export default async function CashOutPage() {
+  const data = await getWorkspaceData();
 
   return (
     <AppShell
@@ -17,14 +13,9 @@ export default async function CashOutPage({
       userEmail={data.userEmail}
       isPreviewMode={data.isPreviewMode}
       title="Kas Keluar"
-      subtitle="Pencatatan khusus biaya operasional, bahan/obat, gaji, kasbon, dan biaya job"
+      subtitle="Pencatatan khusus biaya operasional, bahan/obat, gaji, dan kasbon"
     >
-      <CashOutClient
-        cashOut={data.cashOut}
-        orders={data.orders}
-        todayISO={data.todayISO}
-        initialOrderId={params.order}
-      />
+      <CashOutClient cashOut={data.cashOut} todayISO={data.todayISO} />
     </AppShell>
   );
 }

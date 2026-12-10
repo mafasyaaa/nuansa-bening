@@ -13,7 +13,7 @@ export default async function OrdersPage() {
       userEmail={data.userEmail}
       isPreviewMode={data.isPreviewMode}
       title="Pekerjaan & Tagihan"
-      subtitle="Pantau status pekerjaan, sisa tagihan, dan profit bersih per pekerjaan"
+      subtitle="Pantau status pekerjaan, nilai tagihan, dan status pembayaran"
     >
       <OrdersClient
         orders={data.orders}

@@ -66,8 +66,7 @@ export async function getWorkspaceData() {
     const orderSummaries = enrichOrders(
       sortedOrders,
       activeCustomers,
-      sortedCashIn,
-      sortedCashOut
+      sortedCashIn
     );
     const customerSummaries = enrichCustomers(
       activeCustomers,
@@ -139,7 +138,7 @@ export async function getWorkspaceData() {
   const cashOut: CashOutTransaction[] = (cashOutRes.data ?? []) as CashOutTransaction[];
   const auditLogs: AuditLog[] = (auditRes.data ?? []) as AuditLog[];
 
-  const orderSummaries = enrichOrders(orders, customers, cashIn, cashOut);
+  const orderSummaries = enrichOrders(orders, customers, cashIn);
   const customerSummaries = enrichCustomers(customers, orderSummaries, todayISO);
   const ledger = computeDailyLedger(
     Number(settings.opening_balance),

@@ -3,9 +3,9 @@
 Aplikasi web khusus **Owner** berbasis **Next.js (App Router, TypeScript)**, **Tailwind CSS**, dan **Supabase (PostgreSQL + Auth + RLS)** untuk menggantikan rekap Excel dengan pemisahan **Kas Masuk** & **Kas Keluar**, kalkulasi **Profit Bersih** otomatis, serta **Buku Kas / Saldo Harian** yang selalu sinkron.
 
 ## Fitur Utama
-- **Dashboard Owner:** Profit Bersih bulanan, Margin Jasa (sebelum operasional), Kas Masuk vs Kas Keluar, Saldo Kas Berjalan, Tagihan Belum Lunas, dan Reminder Perawatan H-7 / Lewat Jadwal (tombol chat WhatsApp 1 klik).
+- **Dashboard Owner:** Profit Bersih bulanan, Kas Masuk vs Kas Keluar, Saldo Kas Berjalan, Tagihan Belum Lunas, dan Reminder Perawatan H-7 / Lewat Jadwal (tombol chat WhatsApp 1 klik).
 - **Kas Masuk (Terpisah):** Pelunasan/cicilan invoice (dengan proteksi anti-overpayment) & pemasukan lain.
-- **Kas Keluar (Terpisah):** Kategori rapi (`Biaya Lapangan / BBM`, `Fee / Komisi Teknisi`, `Pembelian Bahan / Obat`, `Gaji Karyawan`, `Kasbon Karyawan`, `Operasional / Lainnya`) + opsional tautan ke pekerjaan agar profit per job terhitung akurat.
+- **Kas Keluar (Terpisah):** Kategori rapi (`Biaya Lapangan / BBM`, `Fee / Komisi Teknisi`, `Pembelian Bahan / Obat`, `Gaji Karyawan`, `Kasbon Karyawan`, `Operasional / Lainnya`).
 - **Pelanggan & Jadwal 3 Bulanan:** Otomatis menjadwalkan perawatan berikutnya 3 bulan setelah order berstatus `Selesai`.
 - **Saldo Harian (Buku Kas) & Export CSV:** Rekonsiliasi harian otomatis + rincian mutasi per tanggal + ekspor CSV siap buka di Excel.
 - **Keamanan:** Supabase Auth khusus Owner, Row Level Security (RLS), validasi Zod di server, header keamanan HTTP, dan Audit Log aktivitas.

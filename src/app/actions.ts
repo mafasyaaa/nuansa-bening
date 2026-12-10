@@ -570,14 +570,12 @@ export async function deleteOrderAction(orderId: string): Promise<ActionResult> 
 
   if (ctx.mode === "preview") {
     const db = await readPreviewDb();
-    const hasLink =
-      db.cashIn.some((x) => x.order_id === orderId) ||
-      db.cashOut.some((x) => x.order_id === orderId);
+    const hasLink = db.cashIn.some((x) => x.order_id === orderId);
     if (hasLink) {
       return {
         ok: false,
         message:
-          "Order sudah terhubung ke transaksi Kas Masuk/Keluar. Hapus transaksinya dulu sebelum menghapus order.",
+          "Order sudah terhubung ke transaksi Kas Masuk. Hapus transaksinya dulu sebelum menghapus order.",
       };
     }
     db.orders = db.orders.filter((o) => o.id !== orderId);
@@ -594,22 +592,16 @@ export async function deleteOrderAction(orderId: string): Promise<ActionResult> 
     return { ok: true, message: "Order berhasil dihapus." };
   }
 
-  const [{ count: inCount }, { count: outCount }] = await Promise.all([
-    ctx.supabase
-      .from("cash_in_transactions")
-      .select("id", { count: "exact", head: true })
-      .eq("order_id", orderId),
-    ctx.supabase
-      .from("cash_out_transactions")
-      .select("id", { count: "exact", head: true })
-      .eq("order_id", orderId),
-  ]);
+  const { count: inCount } = await ctx.supabase
+    .from("cash_in_transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("order_id", orderId);
 
-  if ((inCount ?? 0) > 0 || (outCount ?? 0) > 0) {
+  if ((inCount ?? 0) > 0) {
     return {
       ok: false,
       message:
-        "Order sudah terhubung ke transaksi Kas Masuk/Keluar. Hapus transaksinya dulu sebelum menghapus order.",
+        "Order sudah terhubung ke transaksi Kas Masuk. Hapus transaksinya dulu sebelum menghapus order.",
     };
   }
 
@@ -819,15 +811,12 @@ export async function createCashOutAction(
   const ctx = await getAuthorizedContext();
   if (!ctx.ok) return ctx;
 
-  const rawOrderId = String(formData.get("order_id") ?? "").trim();
   const parsed = cashOutSchema.safeParse({
     transaction_date: formData.get("transaction_date"),
     category: formData.get("category"),
-    order_id: rawOrderId ? rawOrderId : null,
     item_name: formData.get("item_name"),
     qty: formData.get("qty"),
     unit: formData.get("unit") ?? "",
-    recipient_or_pic: formData.get("recipient_or_pic") ?? "",
     amount: formData.get("amount"),
     payment_method: formData.get("payment_method"),
     notes: formData.get("notes") ?? "",
@@ -847,11 +836,9 @@ export async function createCashOutAction(
       id,
       transaction_date: parsed.data.transaction_date,
       category: parsed.data.category,
-      order_id: parsed.data.order_id ?? null,
       item_name: parsed.data.item_name,
       qty: parsed.data.qty,
       unit: parsed.data.unit,
-      recipient_or_pic: parsed.data.recipient_or_pic,
       amount: parsed.data.amount,
       payment_method: parsed.data.payment_method,
       notes: parsed.data.notes,
@@ -874,11 +861,9 @@ export async function createCashOutAction(
     .insert({
       transaction_date: parsed.data.transaction_date,
       category: parsed.data.category,
-      order_id: parsed.data.order_id ?? null,
       item_name: parsed.data.item_name,
       qty: parsed.data.qty,
       unit: parsed.data.unit,
-      recipient_or_pic: parsed.data.recipient_or_pic,
       amount: parsed.data.amount,
       payment_method: parsed.data.payment_method,
       notes: parsed.data.notes,

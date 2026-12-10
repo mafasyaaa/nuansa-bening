@@ -80,7 +80,6 @@ export const cashOutSchema = z.object({
     .string()
     .regex(isoDateRegex, "Tanggal kas keluar wajib diisi"),
   category: z.enum(CASH_OUT_CATEGORIES),
-  order_id: z.string().uuid().nullable().optional(),
   item_name: z
     .string()
     .trim()
@@ -91,7 +90,6 @@ export const cashOutSchema = z.object({
     z.number().positive("Qty harus > 0").nullable()
   ),
   unit: z.string().trim().max(30).default(""),
-  recipient_or_pic: z.string().trim().max(100).default(""),
   amount: z.coerce
     .number()
     .int("Nominal harus bilangan bulat")

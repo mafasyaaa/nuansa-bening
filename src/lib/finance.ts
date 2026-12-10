@@ -66,8 +66,7 @@ export function computePaymentStatus(
 export function enrichOrders(
   orders: ServiceOrder[],
   customers: Customer[],
-  cashIn: CashInTransaction[],
-  cashOut: CashOutTransaction[]
+  cashIn: CashInTransaction[]
 ): OrderSummary[] {
   const customerMap = new Map(customers.map((c) => [c.id, c]));
 
@@ -81,20 +80,9 @@ export function enrichOrders(
     }
   }
 
-  const costByOrder = new Map<string, number>();
-  for (const tx of cashOut) {
-    if (tx.order_id) {
-      costByOrder.set(
-        tx.order_id,
-        (costByOrder.get(tx.order_id) ?? 0) + Number(tx.amount)
-      );
-    }
-  }
-
   return orders.map((order) => {
     const paidAmount = paidByOrder.get(order.id) ?? 0;
     const remainingAmount = Math.max(Number(order.bill_amount) - paidAmount, 0);
-    const directCost = costByOrder.get(order.id) ?? 0;
     return {
       ...order,
       bill_amount: Number(order.bill_amount),
@@ -102,8 +90,6 @@ export function enrichOrders(
       paidAmount,
       remainingAmount,
       paymentStatus: computePaymentStatus(Number(order.bill_amount), paidAmount),
-      directCost,
-      netProfit: paidAmount - directCost,
     };
   });
 }
@@ -251,11 +237,6 @@ export function computeMonthlyProfitSummary(
     .reduce((s, tx) => s + Number(tx.amount), 0);
   const otherCashIn = totalCashIn - jobRevenueIn;
 
-  const directJobCost = monthOut
-    .filter((tx) => Boolean(tx.order_id))
-    .reduce((s, tx) => s + Number(tx.amount), 0);
-  const operatingCost = totalCashOut - directJobCost;
-
   const categoryTotals: Record<CashOutCategory, number> = {
     "Biaya Lapangan / BBM": 0,
     "Fee / Komisi Teknisi": 0,
@@ -277,9 +258,7 @@ export function computeMonthlyProfitSummary(
     netProfit,
     jobRevenueIn,
     otherCashIn,
-    directJobCost,
-    operatingCost,
-    grossJobProfit: jobRevenueIn - directJobCost,
+    cashOutCount: monthOut.length,
     categoryTotals,
   };
 }

@@ -92,11 +92,9 @@ export interface CashOutTransaction {
   id: string;
   transaction_date: string;
   category: CashOutCategory;
-  order_id: string | null;
   item_name: string;
   qty: number | null;
   unit: string;
-  recipient_or_pic: string;
   amount: number;
   payment_method: PaymentMethod;
   notes: string;
@@ -118,8 +116,6 @@ export interface OrderSummary extends ServiceOrder {
   paidAmount: number;
   remainingAmount: number;
   paymentStatus: PaymentStatus;
-  directCost: number;
-  netProfit: number;
 }
 
 export interface CustomerScheduleSummary extends Customer {

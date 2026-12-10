@@ -172,13 +172,6 @@ export function OrdersClient({
             >
               Kas Masuk
             </Link>
-            , biaya lapangan dicatat di{" "}
-            <Link
-              href="/kas-keluar"
-              className="font-semibold text-rose-700 underline"
-            >
-              Kas Keluar
-            </Link>
             .
           </p>
 
@@ -310,11 +303,11 @@ export function OrdersClient({
         </div>
       )}
 
-      {/* Daftar Pekerjaan & Profit per Job */}
+      {/* Daftar Pekerjaan & Tagihan */}
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-base font-bold text-slate-900">
-            Daftar Pekerjaan &amp; Profit per Job
+            Daftar Pekerjaan &amp; Tagihan
           </h2>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {["Semua", "Belum Lunas", ...WORK_STATUSES].map((st) => (
@@ -335,7 +328,7 @@ export function OrdersClient({
         </div>
 
         <SwipeTableWrapper>
-          <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[820px] border-collapse text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="whitespace-nowrap px-4 py-3">Invoice</th>
@@ -348,12 +341,6 @@ export function OrdersClient({
                 <th className="whitespace-nowrap px-4 py-3 text-right">
                   Masuk
                 </th>
-                <th className="whitespace-nowrap px-4 py-3 text-right">
-                  Biaya Job
-                </th>
-                <th className="whitespace-nowrap px-4 py-3 text-right">
-                  Profit Job
-                </th>
                 <th className="whitespace-nowrap px-4 py-3">Bayar</th>
                 <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>
               </tr>
@@ -362,7 +349,7 @@ export function OrdersClient({
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={10}
+                    colSpan={8}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Belum ada order pada filter ini.
@@ -415,16 +402,6 @@ export function OrdersClient({
                     <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right text-emerald-700">
                       {formatRupiah(o.paidAmount)}
                     </td>
-                    <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right text-rose-700">
-                      {formatRupiah(o.directCost)}
-                    </td>
-                    <td
-                      className={`tabular-nums whitespace-nowrap px-4 py-3 text-right font-bold ${
-                        o.netProfit >= 0 ? "text-teal-700" : "text-rose-700"
-                      }`}
-                    >
-                      {formatRupiah(o.netProfit)}
-                    </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <span
                         className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -449,12 +426,6 @@ export function OrdersClient({
                             + Bayar
                           </Link>
                         )}
-                        <Link
-                          href={`/kas-keluar?order=${o.id}`}
-                          className="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                        >
-                          + Biaya
-                        </Link>
                         {confirmDeleteId === o.id ? (
                           <button
                             type="button"

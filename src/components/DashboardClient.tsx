@@ -132,10 +132,7 @@ export function DashboardClient({
             {formatRupiah(monthly.netProfit)}
           </p>
           <p className="mt-2 text-xs text-teal-100">
-            Margin Jasa:{" "}
-            <strong className="tabular-nums text-white">
-              {formatRupiah(monthly.grossJobProfit)}
-            </strong>
+            Kas Masuk dikurangi Kas Keluar
           </p>
         </div>
 
@@ -168,14 +165,10 @@ export function DashboardClient({
             {formatRupiah(monthly.totalCashOut)}
           </p>
           <p className="mt-2 text-xs text-slate-500">
-            Job:{" "}
             <span className="tabular-nums font-medium text-slate-700">
-              {formatRupiah(monthly.directJobCost)}
+              {monthly.cashOutCount}
             </span>{" "}
-            • Ops:{" "}
-            <span className="tabular-nums font-medium text-slate-700">
-              {formatRupiah(monthly.operatingCost)}
-            </span>
+            transaksi bulan ini
           </p>
         </div>
 

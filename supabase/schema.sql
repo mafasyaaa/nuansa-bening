@@ -73,7 +73,7 @@ create table if not exists public.cash_in_transactions (
 create index if not exists idx_cash_in_date on public.cash_in_transactions(transaction_date);
 create index if not exists idx_cash_in_order on public.cash_in_transactions(order_id);
 
--- 5. Kas Keluar (TERPISAH dari Kas Masuk, opsional ditautkan ke pekerjaan untuk hitung profit per job)
+-- 5. Kas Keluar (TERPISAH dari Kas Masuk)
 create table if not exists public.cash_out_transactions (
   id uuid primary key default gen_random_uuid(),
   transaction_date date not null,
@@ -87,11 +87,9 @@ create table if not exists public.cash_out_transactions (
       'Operasional / Lainnya'
     )
   ),
-  order_id uuid null references public.service_orders(id) on delete set null,
   item_name text not null,
   qty numeric(10, 2) null check (qty is null or qty > 0),
   unit text not null default '',
-  recipient_or_pic text not null default '',
   amount bigint not null check (amount > 0),
   payment_method text not null default 'Tunai' check (payment_method in ('Tunai', 'Transfer Bank', 'QRIS')),
   notes text not null default '',
@@ -101,7 +99,6 @@ create table if not exists public.cash_out_transactions (
 );
 
 create index if not exists idx_cash_out_date on public.cash_out_transactions(transaction_date);
-create index if not exists idx_cash_out_order on public.cash_out_transactions(order_id);
 create index if not exists idx_cash_out_category on public.cash_out_transactions(category);
 
 -- 6. Audit Log (Jejak Perubahan Keuangan & Data)

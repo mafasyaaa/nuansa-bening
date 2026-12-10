@@ -12,28 +12,20 @@ import {
   PAYMENT_METHODS,
   type CashOutCategory,
   type CashOutTransaction,
-  type OrderSummary,
 } from "@/lib/types";
 
 export function CashOutClient({
   cashOut,
-  orders,
   todayISO,
-  initialOrderId,
 }: {
   cashOut: CashOutTransaction[];
-  orders: OrderSummary[];
   todayISO: string;
-  initialOrderId?: string;
 }) {
   const router = useRouter();
-  const [showForm, setShowForm] = useState<boolean>(Boolean(initialOrderId));
+  const [showForm, setShowForm] = useState<boolean>(false);
   const [amount, setAmount] = useState<string>("");
   const [category, setCategory] = useState<CashOutCategory>(
-    initialOrderId ? "Biaya Lapangan / BBM" : "Pembelian Bahan / Obat"
-  );
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(
-    initialOrderId ?? ""
+    "Pembelian Bahan / Obat"
   );
   const [monthFilter, setMonthFilter] = useState<string>("");
   const [categoryFilter, setCategoryFilter] = useState<string>("Semua");
@@ -43,11 +35,6 @@ export function CashOutClient({
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-
-  const orderMap = useMemo(
-    () => new Map(orders.map((o) => [o.id, o])),
-    [orders]
-  );
 
   const filtered = useMemo(() => {
     return cashOut.filter((tx) => {
@@ -65,9 +52,6 @@ export function CashOutClient({
   );
 
   const quickTotals = useMemo(() => {
-    const jobCost = filtered
-      .filter((tx) => Boolean(tx.order_id))
-      .reduce((s, tx) => s + Number(tx.amount), 0);
     const bahan = filtered
       .filter((tx) => tx.category === "Pembelian Bahan / Obat")
       .reduce((s, tx) => s + Number(tx.amount), 0);
@@ -77,7 +61,15 @@ export function CashOutClient({
           tx.category === "Gaji Karyawan" || tx.category === "Kasbon Karyawan"
       )
       .reduce((s, tx) => s + Number(tx.amount), 0);
-    return { jobCost, bahan, gajiKasbon };
+    const operasional = filtered
+      .filter(
+        (tx) =>
+          tx.category !== "Pembelian Bahan / Obat" &&
+          tx.category !== "Gaji Karyawan" &&
+          tx.category !== "Kasbon Karyawan"
+      )
+      .reduce((s, tx) => s + Number(tx.amount), 0);
+    return { operasional, bahan, gajiKasbon };
   }, [filtered]);
 
   function handleCreate(formData: FormData) {
@@ -86,7 +78,6 @@ export function CashOutClient({
       const res = await createCashOutAction(formData);
       setFeedback(res);
       if (res.ok) {
-        setSelectedOrderId("");
         setAmount("");
         setShowForm(false);
         router.refresh();
@@ -158,10 +149,10 @@ export function CashOutClient({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-semibold uppercase text-slate-500">
-            Biaya Langsung Job
+            Operasional &amp; Lapangan
           </p>
           <p className="tabular-nums mt-1 text-lg font-bold text-slate-900">
-            {formatRupiah(quickTotals.jobCost)}
+            {formatRupiah(quickTotals.operasional)}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -251,26 +242,6 @@ export function CashOutClient({
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600">
-                Terkait Pekerjaan (Opsional)
-              </label>
-              <select
-                name="order_id"
-                value={selectedOrderId}
-                onChange={(e) => setSelectedOrderId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-rose-600 focus:outline-none sm:text-sm"
-              >
-                <option value="">-- Pengeluaran Umum (Non-Job) --</option>
-                {orders.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.invoice_no} — {o.customer?.name} (
-                    {formatDateID(o.service_date)})
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-600">
@@ -299,17 +270,6 @@ export function CashOutClient({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600">
-                Penerima / PIC (Opsional)
-              </label>
-              <input
-                name="recipient_or_pic"
-                placeholder="Erik / Ahmad / Om Salam"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-rose-600 focus:outline-none sm:text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600">
                 Metode Bayar *
               </label>
               <select
@@ -325,7 +285,7 @@ export function CashOutClient({
               </select>
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-3">
+            <div className="sm:col-span-2 lg:col-span-2">
               <label className="block text-xs font-semibold text-slate-600">
                 Catatan Tambahan
               </label>
@@ -336,11 +296,11 @@ export function CashOutClient({
               />
             </div>
 
-            <div className="flex items-end">
+            <div className="sm:col-span-2 lg:col-span-4">
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60 sm:w-auto"
               >
                 <Plus className="h-4 w-4" />
                 {isPending ? "Menyimpan..." : "Simpan Kas Keluar"}
@@ -389,13 +349,12 @@ export function CashOutClient({
         </div>
 
         <SwipeTableWrapper>
-          <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="whitespace-nowrap px-4 py-3">Tanggal</th>
                 <th className="whitespace-nowrap px-4 py-3">Kategori</th>
                 <th className="whitespace-nowrap px-4 py-3">Item / Keperluan</th>
-                <th className="whitespace-nowrap px-4 py-3">Job / PIC</th>
                 <th className="whitespace-nowrap px-4 py-3">Metode</th>
                 <th className="whitespace-nowrap px-4 py-3 text-right">
                   Nominal
@@ -407,76 +366,62 @@ export function CashOutClient({
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Belum ada transaksi kas keluar.
                   </td>
                 </tr>
               ) : (
-                filtered.map((tx) => {
-                  const ord = tx.order_id ? orderMap.get(tx.order_id) : null;
-                  return (
-                    <tr key={tx.id} className="hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        {formatDateID(tx.transaction_date)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
-                          {tx.category}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <p className="font-semibold text-slate-900">
-                          {tx.item_name}
-                          {tx.qty
-                            ? ` (${tx.qty}${tx.unit ? ` ${tx.unit}` : ""})`
-                            : ""}
-                        </p>
-                        {tx.notes && (
-                          <p className="text-xs text-slate-500">{tx.notes}</p>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
-                        {ord && (
-                          <p className="font-semibold text-slate-800">
-                            {ord.invoice_no} ({ord.customer?.name})
-                          </p>
-                        )}
-                        {tx.recipient_or_pic && (
-                          <p>PIC: {tx.recipient_or_pic}</p>
-                        )}
-                        {!ord && !tx.recipient_or_pic && "-"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                        {tx.payment_method}
-                      </td>
-                      <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right font-bold text-rose-700">
-                        -{formatRupiah(tx.amount)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        {confirmDeleteId === tx.id ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(tx.id)}
-                            className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white"
-                          >
-                            Yakin?
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(tx.id)}
-                            className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
-                            title="Hapus"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
+                filtered.map((tx) => (
+                  <tr key={tx.id} className="hover:bg-slate-50/70">
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                      {formatDateID(tx.transaction_date)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                        {tx.category}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <p className="font-semibold text-slate-900">
+                        {tx.item_name}
+                        {tx.qty
+                          ? ` (${tx.qty}${tx.unit ? ` ${tx.unit}` : ""})`
+                          : ""}
+                      </p>
+                      {tx.notes && (
+                        <p className="text-xs text-slate-500">{tx.notes}</p>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                      {tx.payment_method}
+                    </td>
+                    <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right font-bold text-rose-700">
+                      -{formatRupiah(tx.amount)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {confirmDeleteId === tx.id ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(tx.id)}
+                          className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white"
+                        >
+                          Yakin?
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(tx.id)}
+                          className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                          title="Hapus"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

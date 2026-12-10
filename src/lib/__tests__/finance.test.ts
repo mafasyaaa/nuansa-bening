@@ -159,11 +159,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out1",
         transaction_date: "2026-12-01",
         category: "Biaya Lapangan / BBM",
-        order_id: "o1",
         item_name: "BBM",
         qty: null,
         unit: "",
-        recipient_or_pic: "",
         amount: 45000,
         payment_method: "Tunai",
         notes: "",
@@ -172,11 +170,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out2",
         transaction_date: "2026-12-01",
         category: "Fee / Komisi Teknisi",
-        order_id: "o2",
         item_name: "Om Salam",
         qty: null,
         unit: "",
-        recipient_or_pic: "Om Salam",
         amount: 10000,
         payment_method: "Tunai",
         notes: "",
@@ -185,11 +181,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out3",
         transaction_date: "2026-12-01",
         category: "Biaya Lapangan / BBM",
-        order_id: "o3",
         item_name: "Dapur",
         qty: null,
         unit: "",
-        recipient_or_pic: "",
         amount: 150000,
         payment_method: "Tunai",
         notes: "",
@@ -198,11 +192,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out4",
         transaction_date: "2026-12-01",
         category: "Operasional / Lainnya",
-        order_id: null,
         item_name: "Kas",
         qty: null,
         unit: "",
-        recipient_or_pic: "",
         amount: 50000,
         payment_method: "Tunai",
         notes: "",
@@ -211,11 +203,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out5",
         transaction_date: "2026-12-01",
         category: "Operasional / Lainnya",
-        order_id: null,
         item_name: "Rekreasi",
         qty: null,
         unit: "",
-        recipient_or_pic: "",
         amount: 10000,
         payment_method: "Tunai",
         notes: "",
@@ -224,11 +214,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out6",
         transaction_date: "2026-12-01",
         category: "Gaji Karyawan",
-        order_id: null,
         item_name: "Gaji Ahmad",
         qty: null,
         unit: "",
-        recipient_or_pic: "Ahmad",
         amount: 30000,
         payment_method: "Tunai",
         notes: "",
@@ -237,11 +225,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out7",
         transaction_date: "2026-12-01",
         category: "Pembelian Bahan / Obat",
-        order_id: null,
         item_name: "Obat Biru",
         qty: 2,
         unit: "pcs",
-        recipient_or_pic: "",
         amount: 40000,
         payment_method: "Tunai",
         notes: "",
@@ -250,11 +236,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out8",
         transaction_date: "2026-12-01",
         category: "Pembelian Bahan / Obat",
-        order_id: null,
         item_name: "Obat Kuning",
         qty: 2,
         unit: "pcs",
-        recipient_or_pic: "",
         amount: 26000,
         payment_method: "Tunai",
         notes: "",
@@ -263,11 +247,9 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out9",
         transaction_date: "2026-12-01",
         category: "Pembelian Bahan / Obat",
-        order_id: null,
         item_name: "Obat Bening",
         qty: 1,
         unit: "pcs",
-        recipient_or_pic: "",
         amount: 43000,
         payment_method: "Tunai",
         notes: "",
@@ -276,21 +258,19 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
         id: "out10",
         transaction_date: "2026-12-01",
         category: "Kasbon Karyawan",
-        order_id: null,
         item_name: "Kasbon Erik",
         qty: null,
         unit: "",
-        recipient_or_pic: "Erik",
         amount: 46000,
         payment_method: "Tunai",
         notes: "",
       },
     ];
 
-    const orderSummaries = enrichOrders(orders, customers, cashIn, cashOut);
-    expect(orderSummaries[0].netProfit).toBe(55000); // 100k - 45k
-    expect(orderSummaries[1].netProfit).toBe(90000); // 100k - 10k
-    expect(orderSummaries[2].netProfit).toBe(350000); // 500k - 150k
+    const orderSummaries = enrichOrders(orders, customers, cashIn);
+    expect(orderSummaries[0].paidAmount).toBe(100000);
+    expect(orderSummaries[1].paidAmount).toBe(100000);
+    expect(orderSummaries[2].paidAmount).toBe(500000);
 
     const ledger = computeDailyLedger(0, cashIn, cashOut);
     expect(ledger.totalCashIn).toBe(700000);
@@ -300,8 +280,8 @@ describe("Nuansa Bening Business Logic & QA Rules", () => {
 
     const monthly = computeMonthlyProfitSummary("2026-12", cashIn, cashOut);
     expect(monthly.netProfit).toBe(250000);
-    expect(monthly.grossJobProfit).toBe(495000); // 700k - 205k
-    expect(monthly.operatingCost).toBe(245000);
+    expect(monthly.totalCashOut).toBe(450000);
+    expect(monthly.cashOutCount).toBe(10);
 
     const enrichedCust = enrichCustomers(customers, orderSummaries, "2027-02-25");
     expect(enrichedCust.find((c) => c.customer_code === "T001")?.scheduleStatus).toBe(

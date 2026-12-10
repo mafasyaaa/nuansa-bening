@@ -47,47 +47,44 @@ select '2026-12-01', 'Pembayaran Tagihan', id, 500000, 'Tunai', 'Pelunasan INV-0
 from public.service_orders where invoice_no = 'INV-003'
   and not exists (select 1 from public.cash_in_transactions where order_id = public.service_orders.id);
 
--- 4. Kas Keluar (Terpisah - Total Rp450.000: Rp205.000 biaya job + Rp245.000 operasional/stok/gaji/kasbon)
+-- 4. Kas Keluar (Terpisah - Total Rp450.000)
 -- Catatan: Di Excel baris 9-15 belum bertanggal; di sini diberi tanggal 2026-12-01 agar Saldo Harian sinkron (Rp250.000).
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Biaya Lapangan / BBM', id, 'BBM', null, '', '', 45000, 'Tunai', 'Biaya lapangan INV-001'
-from public.service_orders where invoice_no = 'INV-001'
-  and not exists (select 1 from public.cash_out_transactions where item_name = 'BBM' and amount = 45000);
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Biaya Lapangan / BBM', 'BBM', null, '', 45000, 'Tunai', 'Biaya lapangan'
+where not exists (select 1 from public.cash_out_transactions where item_name = 'BBM' and amount = 45000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Fee / Komisi Teknisi', id, 'Fee Om Salam', null, '', 'Om Salam', 10000, 'Tunai', 'Fee pekerjaan INV-002'
-from public.service_orders where invoice_no = 'INV-002'
-  and not exists (select 1 from public.cash_out_transactions where item_name = 'Fee Om Salam' and amount = 10000);
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Fee / Komisi Teknisi', 'Fee Om Salam', null, '', 10000, 'Tunai', 'Fee pekerjaan'
+where not exists (select 1 from public.cash_out_transactions where item_name = 'Fee Om Salam' and amount = 10000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Biaya Lapangan / BBM', id, 'Dapur', null, '', '', 150000, 'Tunai', 'Keperluan lapangan INV-003'
-from public.service_orders where invoice_no = 'INV-003'
-  and not exists (select 1 from public.cash_out_transactions where item_name = 'Dapur' and amount = 150000);
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Biaya Lapangan / BBM', 'Dapur', null, '', 150000, 'Tunai', 'Keperluan lapangan'
+where not exists (select 1 from public.cash_out_transactions where item_name = 'Dapur' and amount = 150000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Operasional / Lainnya', null, 'Kas', null, '', '', 50000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Operasional / Lainnya', 'Kas', null, '', 50000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Kas' and amount = 50000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Operasional / Lainnya', null, 'Rekreasi', null, '', '', 10000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Operasional / Lainnya', 'Rekreasi', null, '', 10000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Rekreasi' and amount = 10000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Gaji Karyawan', null, 'Gaji Ahmad', null, '', 'Ahmad', 30000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Gaji Karyawan', 'Gaji Ahmad', null, '', 30000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Gaji Ahmad' and amount = 30000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Pembelian Bahan / Obat', null, 'Obat Biru', 2, 'pcs', '', 40000, 'Tunai', 'Migrasi Excel (2pcs Obat Biru)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Pembelian Bahan / Obat', 'Obat Biru', 2, 'pcs', 40000, 'Tunai', 'Migrasi Excel (2pcs Obat Biru)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Obat Biru' and amount = 40000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Pembelian Bahan / Obat', null, 'Obat Kuning', 2, 'pcs', '', 26000, 'Tunai', 'Migrasi Excel (2pcs Obat Kuning)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Pembelian Bahan / Obat', 'Obat Kuning', 2, 'pcs', 26000, 'Tunai', 'Migrasi Excel (2pcs Obat Kuning)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Obat Kuning' and amount = 26000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Pembelian Bahan / Obat', null, 'Obat Bening', 1, 'pcs', '', 43000, 'Tunai', 'Migrasi Excel (1pcs Obat Bening)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Pembelian Bahan / Obat', 'Obat Bening', 1, 'pcs', 43000, 'Tunai', 'Migrasi Excel (1pcs Obat Bening)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Obat Bening' and amount = 43000);
 
-insert into public.cash_out_transactions (transaction_date, category, order_id, item_name, qty, unit, recipient_or_pic, amount, payment_method, notes)
-select '2026-12-01', 'Kasbon Karyawan', null, 'Kasbon Erik', null, '', 'Erik', 46000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
+insert into public.cash_out_transactions (transaction_date, category, item_name, qty, unit, amount, payment_method, notes)
+select '2026-12-01', 'Kasbon Karyawan', 'Kasbon Erik', null, '', 46000, 'Tunai', 'Migrasi Excel (sebelumnya tanpa tanggal)'
 where not exists (select 1 from public.cash_out_transactions where item_name = 'Kasbon Erik' and amount = 46000);
